@@ -70,12 +70,13 @@ try {
   for (const k of ['last_day_processed', 'streak_days', 'xp_total', 'protection_stones']) eq(tras[k], antes[k], `${k} no se mueve`);
 
   // XP: el mismo día no paga dos veces, se vaya a donde se vaya.
+  // dungeon_task (tope 500/día): mismo libro que nutrición, sin exigir consentimiento de salud.
   const cobrar = async () => {
     const a = (await perfil()).xp_total;
-    await db.query("select award_xp(10,'VIT','nutrition_day','{}'::jsonb)");
+    await db.query("select award_xp(500,'INT','dungeon_task','{}'::jsonb)");
     return (await perfil()).xp_total - a;
   };
-  eq(await cobrar(), 10, 'primer cobro en Tokio');
+  eq(await cobrar(), 500, 'primer cobro en Tokio');
   eq((await zona('Pacific/Honolulu')).reason, 'espera', 'segundo cambio antes de 20 h');
   await pasar(21);
   eq((await zona('Pacific/Honolulu')).ok, true, 'pasadas 20 h, sí');
@@ -84,7 +85,7 @@ try {
   eq((await zona('Asia/Tokyo')).ok, true);
   eq(await cobrar(), 0, 'de vuelta en Tokio, el día ya está cobrado');
   await admin();
-  eq(await one("select bool_and(xp <= 10) from xp_daily_ledger where user_id=$1", [U]), true, 'nunca más del tope por fecha');
+  eq(await one("select bool_and(xp <= 500) from xp_daily_ledger where user_id=$1", [U]), true, 'nunca más del tope por fecha');
 
   // Misión: única por fecha, sea cual sea la zona.
   await as(U);
