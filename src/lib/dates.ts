@@ -39,6 +39,16 @@ export function dateKeyEnZona(timezone: string | null | undefined, d: Date = new
   }
 }
 
+/** La zona IANA del dispositivo ('America/Lima'), o null si no la da (o da un desfase suelto). */
+export function zonaDispositivo(): string | null {
+  try {
+    const zona: unknown = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return typeof zona === 'string' && /^[A-Za-z][A-Za-z0-9_+-]*(\/[A-Za-z0-9_+-]+)*$/.test(zona) ? zona : null;
+  } catch {
+    return null;
+  }
+}
+
 function parseKey(key: string): Date {
   if (!isValidKey(key)) throw new Error(`Clave de fecha inválida: ${key}`);
   const [y, m, d] = key.split('-').map(Number);

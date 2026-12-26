@@ -224,13 +224,22 @@ export function diaDeAlta(q: Pick<Quest, 'created_at'>): string | null {
   return Number.isNaN(d.getTime()) ? null : dateKey(d);
 }
 
-function rompeElDia(quests: Quest[], day: string, completedKeys: Set<string>): boolean | null {
-  const programadas = questsScheduledOn(quests, day).filter((q) => {
+/**
+ * Lo que se le podía pedir ese día: ni penalizaciones, ni extras, ni misiones
+ * creadas después. Sin fecha de alta (o ilegible) la misión SÍ cuenta: en la
+ * base es NOT NULL, así que solo pasa con datos rotos, y perdonarla dejaría un
+ * hueco para no fallar nunca.
+ */
+function exigiblesEn(quests: Quest[], day: string): Quest[] {
+  return questsScheduledOn(quests, day).filter((q) => {
     if (q.is_penalty || q.is_bonus) return false;
-    // Una misión creada después de ese día no se le podía pedir.
     const alta = diaDeAlta(q);
     return !alta || alta <= day;
   });
+}
+
+function rompeElDia(quests: Quest[], day: string, completedKeys: Set<string>): boolean | null {
+  const programadas = exigiblesEn(quests, day);
   if (!programadas.length) return null;
   const falladas = programadas.filter((q) => !completedKeys.has(`${day}|${q.id}`)).length;
   return falladas > fallosPermitidos(programadas.length);
@@ -339,7 +348,9 @@ export function computeDayClose(input: CloseInput): CloseOutput {
     // Las misiones extra tampoco: pagan PB, no XP, y la interfaz promete que no
     // cuentan para la racha (auditoría de coherencia, fase 3: se cobraba −50 XP
     // por una extra difícil sin hacer y hasta se rompía la racha).
-    const scheduled = questsScheduledOn(input.quests, day).filter((q) => !q.is_penalty && !q.is_bonus);
+    // Ni las creadas después de ese día: una misión nueva, dada de alta antes de
+    // cerrar ayer, contaba como fallada ayer (−XP y la racha rota).
+    const scheduled = exigiblesEn(input.quests, day);
     const missed = scheduled.filter((q) => !input.completedKeys.has(`${day}|${q.id}`));
 
     // El XP de lo fallado se cobra igual esté el día cumplido o no: la
