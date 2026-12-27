@@ -640,7 +640,10 @@ async function decidir(sb: Db, p: Perfil): Promise<Decision | null> {
   // 1) Cierre mensual: el día 1, a la hora de despertar.
   if (local.fecha.endsWith('-01') && local.hora === horaDe(p.wake_time)) {
     const mes = local.fecha.slice(0, 7);
-    if (!(await yaHecho('cierre_mensual', `${mes}-01T00:00:00Z`))) {
+    // Desde un día antes en UTC: al este de Greenwich, la mañana del día 1 aún
+    // es el último día del mes anterior en UTC y el cierre se repetía.
+    const desdeMes = new Date(Date.parse(`${mes}-01T00:00:00Z`) - 86_400_000).toISOString();
+    if (!(await yaHecho('cierre_mensual', desdeMes))) {
       return {
         kind: 'cierre_mensual',
         message: 'Cierra el mes.',

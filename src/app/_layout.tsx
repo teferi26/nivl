@@ -35,6 +35,7 @@ import { destinoPortal, SITIO_CREADORES } from '@/lib/sitio';
 import { GALERIA } from '@/lib/galeria';
 import { colors } from '@/lib/theme';
 import { useNotificationRouting } from '@/lib/useNotificationRouting';
+import { sincronizarZona } from '@/lib/zona';
 import { ModoProvider } from '@/modos';
 import { publicarPermisoSalud } from '@/watch/puente';
 
@@ -136,6 +137,13 @@ function ProtectedStack() {
   useEffect(() => {
     if (loading || !userId) return;
     return sincronizarIdioma(userId);
+  }, [loading, userId]);
+
+  // La zona horaria del teléfono en `profiles.timezone`: al registrarse o
+  // entrar, y al volver a la app por si se ha viajado.
+  useEffect(() => {
+    if (loading || !userId) return;
+    return sincronizarZona(userId);
   }, [loading, userId]);
 
   // El almacén de los entrenos medidos es el de IRON: sin esto, se retienen y no pagan.
